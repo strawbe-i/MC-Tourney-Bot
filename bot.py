@@ -509,4 +509,4 @@ async def ping(ctx, *tz):
     await ctx.reply(await get_tz(''.join(tz)))
     print(timezonelist)
 
-bot.run('ODkyNTI4NTg2MzQ1NTY2MjA4.YVOOBQ.95ekt1N28iTgH-IJV639PVv3Nfw')
+bot.run(token)

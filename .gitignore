@@ -1,7 +1,7 @@
 keys.py
-__pycache__
-aiocache
-aiofiles
-aiohttp
-discord
+/__pycache__
+/aiocache
+/aiofiles
+/aiohttp
+/discord
 backup.json

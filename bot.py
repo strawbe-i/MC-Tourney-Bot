@@ -23,7 +23,6 @@ intents.members = True
 
 bot = commands.Bot(command_prefix='-', description=description, intents=intents)
 
-tourneyid = 's5xxjzzb'
 muted = []
 discordid = []
 timezonelist = []
@@ -86,7 +85,7 @@ async def on_member_leave(user):
         if str(user.id) == x:
             partid = await cache.get(str(user.id))
             async with aiohttp.ClientSession() as session:
-                async with session.delete(f'https://api.challonge.com/v1/tournaments/{tourneyid}/participants/{partid}.json?api_key={ckey}') as r:
+                async with session.delete(f'https://api.challonge.com/v1/tournaments/{tourneyid}/participants/{partid}.json?api_key={challonge_key}') as r:
                     if r.status == 200:
                         global timezonelist
                         idkey = await cache.get(partid)
@@ -122,7 +121,7 @@ async def createtourney(ctx, name: str):
     if await is_tm(ctx) == True:
         name = urllib.parse.quote_plus(name, safe='')
         async with aiohttp.ClientSession() as session:
-            async with session.post(f'https://api.challonge.com/v1/tournaments.json?api_key={ckey}&tournament[name]={name}&tournament[sequential_pairings]=True&tournament[hold_third_place_match]=True') as r:
+            async with session.post(f'https://api.challonge.com/v1/tournaments.json?api_key={challonge_key}&tournament[name]={name}&tournament[sequential_pairings]=True&tournament[hold_third_place_match]=True') as r:
                 if r.status == 200:
                     js = await r.json()
                     await get(ctx.guild.channels, id = 893653338414022666).send((js['tournament']['full_challonge_url']))
@@ -159,7 +158,7 @@ async def join(ctx, ign: str, *tz):
                         hasuuid = False
                 if hasuuid == True:
                     await msg.edit(content = 'Connecting to hypixel...')
-                    async with session.get(f'https://api.hypixel.net/player?key={hkey}&uuid={uuid}') as r:
+                    async with session.get(f'https://api.hypixel.net/player?key={hypixel_key}&uuid={uuid}') as r:
                         if r.status == 200:
                             hypixel = await r.json()
                             try:
@@ -184,7 +183,7 @@ async def join(ctx, ign: str, *tz):
                             time = None
                             seed = 1
                         await msg.edit(content = 'Connecting to tournament...')
-                        async with session.post(f'https://api.challonge.com/v1/tournaments/{tourneyid}/participants.json?api_key={ckey}&participant[name]={ign}&participant[seed]={seed}') as r:
+                        async with session.post(f'https://api.challonge.com/v1/tournaments/{tourneyid}/participants.json?api_key={challonge_key}&participant[name]={ign}&participant[seed]={seed}') as r:
                             if r.status == 200:
                                 await msg.edit(content = f"You have been added to this tournament as '{ign}'.")
                                 participant = await r.json()
@@ -217,7 +216,7 @@ async def finish(ctx, winner: discord.Member, *scores):
         else:
             scores = ','.join(scores)
         async with aiohttp.ClientSession() as session:
-            async with session.get(f'https://api.challonge.com/v1/tournaments/{tourneyid}/matches.json?api_key={ckey}&state=open&participant_id={participantid}') as r:
+            async with session.get(f'https://api.challonge.com/v1/tournaments/{tourneyid}/matches.json?api_key={challonge_key}&state=open&participant_id={participantid}') as r:
                 if r.status == 200:
                     success = True
                     resp = await r.json()
@@ -227,7 +226,7 @@ async def finish(ctx, winner: discord.Member, *scores):
                     await ctx.reply(r.status)
                     print(await r.json)
             if success == True:
-                async with session.put(f'https://api.challonge.com/v1/tournaments/{tourneyid}/matches/{matchid}.json?api_key={ckey}&match[scores_csv]={scores}&match[winner_id]={participantid}') as r:
+                async with session.put(f'https://api.challonge.com/v1/tournaments/{tourneyid}/matches/{matchid}.json?api_key={challonge_key}&match[scores_csv]={scores}&match[winner_id]={participantid}') as r:
                     if r.status == 200:
                         await ctx.send(f'Congrats on your win! Scores have been successfully updated for match {matchid}.')
                         for x in ctx.channel.overwrites:
@@ -245,7 +244,7 @@ async def createchannels(ctx, round: int, finishby: str, rounds: str):
         guild = ctx.message.guild
         cat = await guild.create_category(f'round {str(round)}')
         async with aiohttp.ClientSession() as session:
-            async with session.get(f'https://api.challonge.com/v1/tournaments/{tourneyid}/matches.json?api_key={ckey}&state=open') as r:
+            async with session.get(f'https://api.challonge.com/v1/tournaments/{tourneyid}/matches.json?api_key={challonge_key}&state=open') as r:
                 created = 0
                 total = len(await r.json())
                 msg = await ctx.reply('0/{}'.format(total))
@@ -291,7 +290,7 @@ async def addplayer(ctx, user: discord.Member, ign, *tz):
             else:
                 seed = 1
             async with aiohttp.ClientSession() as session:
-                async with session.post(f'https://api.challonge.com/v1/tournaments/{tourneyid}/participants.json?api_key={ckey}&participant[name]={ign}&participant[seed]={seed}') as r:
+                async with session.post(f'https://api.challonge.com/v1/tournaments/{tourneyid}/participants.json?api_key={challonge_key}&participant[name]={ign}&participant[seed]={seed}') as r:
                     if r.status == 200:
                         await msg.edit(content = f"{user} was added to the tournament as '{ign}'.")
                         participant = await r.json()
@@ -309,7 +308,7 @@ async def addplayer(ctx, user: discord.Member, ign, *tz):
 async def finalize(ctx):
     if await is_tm(ctx) == True:
         async with aiohttp.ClientSession() as session:
-            async with session.post(f'https://api.challonge.com/v1/tournaments/{tourneyid}/finalize.json?api_key={ckey}&include_participants=1') as r:
+            async with session.post(f'https://api.challonge.com/v1/tournaments/{tourneyid}/finalize.json?api_key={challonge_key}&include_participants=1') as r:
                 if r.status == 200:
                     resp = await r.json()
                     for x in resp['tournament']['participants']:
@@ -323,10 +322,10 @@ async def finalize(ctx):
 async def clear(ctx):
     if await is_owner(ctx) == True:
         async with aiohttp.ClientSession() as session:
-            async with session.get(f'https://api.challonge.com/v1/tournaments.json?api_key={ckey}') as r:
+            async with session.get(f'https://api.challonge.com/v1/tournaments.json?api_key={challonge_key}') as r:
                 for x in await r.json():
                     if x['tournament']['url'] != '5lhhj9jn':
-                        async with session.delete('https://api.challonge.com/v1/tournaments/{}.json?api_key={}'.format(x['tournament']['id'], ckey)) as e:
+                        async with session.delete('https://api.challonge.com/v1/tournaments/{}.json?api_key={}'.format(x['tournament']['id'], challonge_key)) as e:
                             print('another one bites the dust')
                             if r.status != 200:
                                 print(r.status)
@@ -337,7 +336,7 @@ async def clear(ctx):
 async def start(ctx):
     if await is_tm(ctx) == True:
         async with aiohttp.ClientSession() as session:
-            async with session.post(f'https://api.challonge.com/v1/tournaments/{tourneyid}/start.json?api_key={ckey}') as r:
+            async with session.post(f'https://api.challonge.com/v1/tournaments/{tourneyid}/start.json?api_key={challonge_key}') as r:
                 if r.status == 200:
                     await ctx.reply("Tourney has begun!")
                     await get(ctx.guild.channels, id = 894064752106541106).set_permissions(get(ctx.guild.roles, id = 892528099881795635), send_messages = False, read_messages = True)
@@ -371,7 +370,7 @@ async def remove(ctx, userid: str):
     if await is_tm(ctx) == True:
         partid = await cache.get(userid)
         async with aiohttp.ClientSession() as session:
-            async with session.delete(f'https://api.challonge.com/v1/tournaments/{tourneyid}/participants/{partid}.json?api_key={ckey}') as r:
+            async with session.delete(f'https://api.challonge.com/v1/tournaments/{tourneyid}/participants/{partid}.json?api_key={challonge_key}') as r:
                 if r.status == 200:
                     await ctx.reply(f"**{userid}** has been removed from the tourney")
                     print(f"{userid} was removed from the tourney by {ctx.author}.")
@@ -417,7 +416,7 @@ async def givetz(ctx, user: discord.Member, *tz):
                 sametz = timezonelist.count(time)-1
                 seed = random.randint(timezonelist.index(time), timezonelist.index(time)+sametz)+1
                 async with aiohttp.ClientSession() as session:
-                    async with session.put(f'https://api.challonge.com/v1/tournaments/{tourneyid}/participants/{partid}.json?api_key={ckey}&participant[seed]={seed}') as r:
+                    async with session.put(f'https://api.challonge.com/v1/tournaments/{tourneyid}/participants/{partid}.json?api_key={challonge_key}&participant[seed]={seed}') as r:
                         if r.status == 200:
                             await ctx.reply("Timezone set and seed updated.")
                         else:
@@ -439,7 +438,7 @@ async def addtz(ctx, timezone, number: int):
 async def reopen(ctx, matchid: str):
     if await is_tm(ctx) == True:
         async with aiohttp.ClientSession() as session:
-            async with session.post(f'https://api.challonge.com/v1/tournaments/{tourneyid}/matches/{matchid}/reopen.json?api_key={ckey}') as r:
+            async with session.post(f'https://api.challonge.com/v1/tournaments/{tourneyid}/matches/{matchid}/reopen.json?api_key={challonge_key}') as r:
                 if r.status == 200:
                     await ctx.reply("Match is reopened.")
                     await ctx.channel.edit(name = ctx.channel.name.lstrip('✅'))
@@ -509,4 +508,4 @@ async def ping(ctx, *tz):
     await ctx.reply(await get_tz(''.join(tz)))
     print(timezonelist)
 
-bot.run('ODkyNTI4NTg2MzQ1NTY2MjA4.YVOOBQ.95ekt1N28iTgH-IJV639PVv3Nfw')
+bot.run(discord_token)
